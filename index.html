@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RúbricaPro PR - Coaching de Evaluación con IA</title>
+    <style>
+        :root {
+            --coral: #FFB5A7;
+            --menta: #B5EAD7;
+            --lavanda: #C7CEEA;
+            --crema: #F9F7F0;
+            --azul-cielo: #A2D2FF;
+            --texto: #4A4A4A;
+            --sombra: rgba(0,0,0,0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--crema) 0%, var(--lavanda) 100%);
+            min-height: 100vh;
+            color: var(--texto);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, var(--coral) 0%, var(--azul-cielo) 100%);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px var(--sombra);
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: white;
+            font-size: 1.2em;
+        }
+
+        .week-navigator {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .week-btn {
+            background: white;
+            border: 3px solid var(--menta);
+            padding: 15px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            color: var(--texto);
+        }
+
+        .week-btn:hover, .week-btn.active {
+            background: var(--menta);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px var(--sombra);
+        }
+
+        .content-area {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px var(--sombra);
+            min-height: 500px;
+        }
+
+        .practice-zone {
+            background: linear-gradient(135deg, var(--menta) 0%, var(--crema) 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            border: 2px dashed var(--coral);
+        }
+
+        .input-area {
+            width: 100%;
+            min-height: 150px;
+            border: 2px solid var(--lavanda);
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 16px;
+            resize: vertical;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .input-area:focus {
+            outline: none;
+            border-color: var(--coral);
+        }
+
+        .btn-action {
+            background: linear-gradient(135deg, var(--coral) 0%, var(--azul-cielo) 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 15px 0;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .btn-action:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255, 181, 167, 0.4);
+        }
+
+        .feedback-panel {
+            background: white;
+            border-left: 5px solid var(--coral);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .feedback-good {
+            border-left-color: #95E1D3;
+            background: #F0FDF9;
+        }
+
+        .feedback-improve {
+            border-left-color: var(--coral);
+            background: #FFF5F5;
+        }
+
+        .rubric-preview {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px var(--sombra);
+        }
+
+        .rubric-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .rubric-table th {
+            background: var(--lavanda);
+            padding: 12px;
+            text-align: left;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .rubric-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .level-4 { background: #E8F5E9; }
+        .level-3 { background: #FFF3E0; }
+        .level-2 { background: #FFEBEE; }
+        .level-1 { background: #F3E5F5; }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #E0E0E0;
+            border-radius: 4px;
+            margin: 30px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--coral), var(--azul-cielo));
+            width: 12.5%;
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+
+        .ai-assistant {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.1);
+            max-width: 300px;
+            display: none;
+        }
+
+        .ai-assistant.active {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--coral);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--coral), var(--azul-cielo));
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin: 5px;
+        }
+
+        .hidden { display: none; }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 RúbricaPro PR</h1>
+            <p>Coaching de Evaluación y Rúbricas con IA para Maestros de Puerto Rico</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+            <p style="color: white; font-size: 0.9em;">Progreso del Programa: <span id="progressText">Semana 1 de 8</span></p>
+        </header>
+
+        <div class="week-navigator">
+            <button class="week-btn active" onclick="loadWeek(1)">Semana 1<br><small>Fundamentos</small></button>
+            <button class="week-btn" onclick="loadWeek(2)">Semana 2<br><small>Criterios SMART</small></button>
+            <button class="week-btn" onclick="loadWeek(3)">Semana 3<br><small>Niveles de Desempeño</small></button>
+            <button class="week-btn" onclick="loadWeek(4)">Semana 4<br><small>Feedback Formativo</small></button>
+            <button class="week-btn" onclick="loadWeek(5)">Semana 5<br><small>Laboratorio 1</small></button>
+            <button class="week-btn" onclick="loadWeek(6)">Semana 6<br><small>Laboratorio 2</small></button>
+            <button class="week-btn" onclick="loadWeek(7)">Semana 7<br><small>IA en Acción</small></button>
+            <button class="week-btn" onclick="loadWeek(8)">Semana 8<br><small>Portafolio</small></button>
+        </div>
+
+        <div class="content-area" id="contentArea">
+            <!-- Contenido dinámico cargado aquí -->
+        </div>
+    </div>
+
+    <div class="ai-assistant" id="aiAssistant">
+        <strong>🤖 Asistente IA:</strong>
+        <p id="aiMessage">¡Hola! Estoy aquí para ayudarte a crear evaluaciones efectivas.</p>
+        <div class="typing-indicator" id="typingIndicator" style="display: none;">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+        </div>
+    </div>
+
+    <script>
+        const weeksContent = {
+            1: {
+                title: "Semana 1: Fundamentos de la Evaluación con IA",
+                content: `
+                    <h2>🎯 Objetivo de Aprendizaje</h2>
+                    <p>Comprender cómo la IA puede asistir en la creación de objetivos de aprendizaje alineados a la taxonomía de Bloom.</p>
+                    
+                    <div class="practice-zone">
+                        <h3>📝 Práctica Interactiva: Generador de Objetivos</h3>
+                        <p><strong>Instrucciones:</strong> Escribe un tema de tu asignatura. La IA te ayudará a generar objetivos en diferentes niveles de Bloom.</p>
+                        
+                        <label>Tema de la clase:</label>
+                        <input type="text" id="topicInput" class="input-area" style="min-height: 50px;" placeholder="Ej: Fracciones equivalentes, Revolución Industrial, Células...">
+                        
+                        <label>Grado escolar:</label>
+                        <select id="gradeSelect" style="width: 100%; padding: 10px; margin: 10px 0; border-radius: 8px; border: 2px solid var(--lavanda);">
+                            <option>Elemental (K-5)</option>
+                            <option>Intermedio (6-8)</option>
+                            <option>Secundaria (9-12)</option>
+                        </select>
+                        
+                        <button class="btn-action" onclick="generateObjectives()">✨ Generar Objetivos con IA</button>
+                        
+                        <div id="objectivesOutput" style="margin-top: 20px;"></div>
+                    </div>
+
+                    <div class="feedback-panel" id="feedbackPanel">
+                        <h4>📊 Retroalimentación Formativa</h4>
+                        <div id="feedbackContent"></div>
+                    </div>
+                `,
+                practiceFunction: "generateObjectives"
+            },
+            2: {
+                title: "Semana 2: Criterios SMART para Rúbricas",
+                content: `
+                    <h2>🎯 Criterios Específicos, Medibles, Alcanzables, Relevantes y Temporales</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>🔍 Analizador de Criterios SMART</h3>
+                        <p>Escribe un criterio de evaluación y recibe análisis instantáneo de qué tan SMART es.</p>
+                        
+                        <textarea id="criteriaInput" class="input-area" placeholder="Ej: El estudiante demuestra comprensión de la materia..."></textarea>
+                        
+                        <button class="btn-action" onclick="analyzeCriteria()">🔍 Analizar con IA</button>
+                        
+                        <div id="smartAnalysis" style="margin-top: 20px;"></div>
+                    </div>
+
+                    <div class="rubric-preview">
+                        <h4>Ejemplo de Criterio SMART Transformado:</h4>
+                        <table class="rubric-table">
+                            <tr>
+                                <th>Antes (Vago)</th>
+                                <th>Después (SMART)</th>
+                            </tr>
+                            <tr>
+                                <td>El estudiante escribe bien</td>
+                                <td>El estudiante organiza un ensayo de 5 párrafos con tesis clara, 3 evidencias de soporte y conclusión sintetizada</td>
+                            </tr>
+                        </table>
+                    </div>
+                `
+            },
+            3: {
+                title: "Semana 3: Niveles de Desempeño Puertorriqueños",
+                content: `
+                    <h2>📊 Escala de 4 Niveles: Excede, Cumple, Progresa, Inicia</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>🏗️ Constructor de Niveles</h3>
+                        <p>Crea descriptores para cada nivel de desempeño basado en un criterio.</p>
+                        
+                        <input type="text" id="criterionName" class="input-area" style="min-height: 50px;" placeholder="Nombre del criterio (ej: Argumentación matemática)">
+                        
+                        <button class="btn-action" onclick="buildLevels()">🏗️ Construir Niveles</button>
+                        
+                        <div id="levelsOutput" style="margin-top: 20px;"></div>
+                    </div>
+                `
+            },
+            4: {
+                title: "Semana 4: Feedback Formativo Asistido",
+                content: `
+                    <h2>💬 Comentarios que Impulsan el Aprendizaje</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>✍️ Generador de Feedback Constructivo</h3>
+                        <p>Pega un trabajo estudiantil (extracto) y recibe sugerencias de feedback formativo.</p>
+                        
+                        <textarea id="studentWork" class="input-area" placeholder="Pega aquí el trabajo del estudiante..."></textarea>
+                        
+                        <label>Nivel actual aproximado:</label>
+                        <select id="currentLevel" style="width: 100%; padding: 10px; margin: 10px 0;">
+                            <option>Inicia</option>
+                            <option>Progresa</option>
+                            <option>Cumple</option>
+                            <option>Excede</option>
+                        </select>
+                        
+                        <button class="btn-action" onclick="generateFeedback()">💡 Generar Feedback</button>
+                        
+                        <div id="feedbackOutput" style="margin-top: 20px;"></div>
+                    </div>
+                `
+            },
+            5: {
+                title: "Semana 5: Laboratorio de Rúbricas I",
+                content: `
+                    <h2>🔬 Creando tu Primera Rúbrica Completa</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>🛠️ Constructor de Rúbrica</h3>
+                        <div id="rubricBuilder">
+                            <input type="text" id="rubricTitle" class="input-area" style="min-height: 50px;" placeholder="Título de la evaluación">
+                            
+                            <div id="criteriaList">
+                                <div class="criterion-row" style="margin: 10px 0;">
+                                    <input type="text" placeholder="Criterio 1" style="padding: 10px; width: 100%; margin: 5px 0; border-radius: 8px; border: 2px solid var(--lavanda);">
+                                </div>
+                            </div>
+                            
+                            <button onclick="addCriterion()" style="background: var(--menta); border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; margin: 10px 0;">+ Agregar Criterio</button>
+                            
+                            <button class="btn-action" onclick="previewRubric()">👁️ Vista Previa de Rúbrica</button>
+                        </div>
+                        
+                        <div id="rubricPreview" style="margin-top: 30px;"></div>
+                    </div>
+                `
+            },
+            6: {
+                title: "Semana 6: Laboratorio de Rúbricas II",
+                content: `
+                    <h2>🎯 Validación y Calibración</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>🧪 Prueba tu Rúbrica</h3>
+                        <p>Evalúa una muestra de trabajo usando tu rúbrica y recibe calibración IA.</p>
+                        
+                        <div style="background: white; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                            <h4>Trabajo de Muestra:</h4>
+                            <p style="font-style: italic; color: #666;">[Aquí iría un trabajo estudiantil de ejemplo para calibración]</p>
+                        </div>
+                        
+                        <p>¿En qué nivel colocas este trabajo?</p>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0;">
+                            <button onclick="calibrate(1)" style="padding: 15px 25px; border: 2px solid var(--coral); background: white; border-radius: 10px; cursor: pointer;">Inicia</button>
+                            <button onclick="calibrate(2)" style="padding: 15px 25px; border: 2px solid #FFD93D; background: white; border-radius: 10px; cursor: pointer;">Progresa</button>
+                            <button onclick="calibrate(3)" style="padding: 15px 25px; border: 2px solid var(--menta); background: white; border-radius: 10px; cursor: pointer;">Cumple</button>
+                            <button onclick="calibrate(4)" style="padding: 15px 25px; border: 2px solid #95E1D3; background: white; border-radius: 10px; cursor: pointer;">Excede</button>
+                        </div>
+                        
+                        <div id="calibrationResult"></div>
+                    </div>
+                `
+            },
+            7: {
+                title: "Semana 7: IA en Acción - Prompts Avanzados",
+                content: `
+                    <h2>🤖 Dominando los Prompts Educativos</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>🎓 Biblioteca de Prompts Validados</h3>
+                        
+                        <div style="background: white; padding: 20px; border-radius: 15px; margin: 15px 0; border-left: 5px solid var(--coral);">
+                            <strong>Prompt para Generar Rúbrica:</strong>
+                            <p style="font-family: monospace; background: #f5f5f5; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                                "Actúa como un especialista en evaluación educativa de Puerto Rico. Crea una rúbrica de 4 niveles (Excede, Cumple, Progresa, Inicia) para [tema] en [grado], alineada a los estándares [especificar]. Incluye 3 criterios específicos con descriptores medibles..."
+                            </p>
+                            <button onclick="copyPrompt(this)" style="margin-top: 10px; background: var(--azul-cielo); border: none; padding: 8px 20px; border-radius: 15px; color: white; cursor: pointer;">📋 Copiar</button>
+                        </div>
+
+                        <div style="background: white; padding: 20px; border-radius: 15px; margin: 15px 0; border-left: 5px solid var(--menta);">
+                            <strong>Prompt para Feedback:</strong>
+                            <p style="font-family: monospace; background: #f5f5f5; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                                "Analiza el siguiente trabajo estudiantil y proporciona feedback formativo en español siguiendo el modelo 'Dos Estrellas y un Deseo'. Sé específico y menciona ejemplos exactos del texto..."
+                            </p>
+                            <button onclick="copyPrompt(this)" style="margin-top: 10px; background: var(--azul-cielo); border: none; padding: 8px 20px; border-radius: 15px; color: white; cursor: pointer;">📋 Copiar</button>
+                        </div>
+                        
+                        <h4 style="margin-top: 30px;">🧪 Zona de Experimentación</h4>
+                        <textarea class="input-area" placeholder="Escribe tu propio prompt aquí y pruébalo..."></textarea>
+                        <button class="btn-action" onclick="testPrompt()">🧪 Probar Prompt</button>
+                    </div>
+                `
+            },
+            8: {
+                title: "Semana 8: Portafolio y Certificación",
+                content: `
+                    <h2>🏆 Tu Portafolio de Evaluación</h2>
+                    
+                    <div class="practice-zone">
+                        <h3>📁 Revisa tus Creaciones</h3>
+                        <div id="portfolioReview" style="background: white; padding: 20px; border-radius: 15px;">
+                            <p>Has completado el programa con éxito. Aquí están tus rúbricas creadas:</p>
+                            <ul id="rubricList" style="margin: 15px 0; padding-left: 20px;">
+                                <li>Rúbrica 1: [Título personalizado]</li>
+                            </ul>
+                            <span class="badge">🎓 Coach de Evaluación Certificado</span>
+                        </div>
+                        
+                        <button class="btn-action" onclick="downloadPortfolio()" style="margin-top: 20px;">📥 Descargar Portafolio (PDF)</button>
+                    </div>
+                `
+            }
+        };
+
+        let currentWeek = 1;
+
+        function loadWeek(week) {
+            currentWeek = week;
+            
+            // Actualizar botones
+            document.querySelectorAll('.week-btn').forEach((btn, index) => {
+                btn.classList.toggle('active', index + 1 === week);
+            });
+            
+            // Actualizar progreso
+            const progress = (week / 8) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressText').textContent = `Semana ${week} de 8`;
+            
+            // Cargar contenido
+            const content = weeksContent[week];
+            document.getElementById('contentArea').innerHTML = `
+                <h1 style="color: var(--coral); margin-bottom: 20px;">${content.title}</h1>
+                <div class="fade-in">${content.content}</div>
+            `;
+            
+            // Mostrar asistente IA
+            showAIAssistant(`¡Bienvenido a la Semana ${week}! Estoy aquí para guiarte en ${content.title.split(':')[1]}.`);
+        }
+
+        function showAIAssistant(message) {
+            const assistant = document.getElementById('aiAssistant');
+            const msgElement = document.getElementById('aiMessage');
+            const typing = document.getElementById('typingIndicator');
+            
+            assistant.classList.add('active');
+            typing.style.display = 'flex';
+            msgElement.textContent = '';
+            
+            setTimeout(() => {
+                typing.style.display = 'none';
+                msgElement.textContent = message;
+            }, 1500);
+        }
+
+        // Funciones de práctica interactiva
+        function generateObjectives() {
+            const topic = document.getElementById('topicInput').value;
+            const grade = document.getElementById('gradeSelect').value;
+            
+            if (!topic) {
+                alert('Por favor ingresa un tema');
+                return;
+            }
+            
+            const objectives = {
+                'remember': `Recordar: Identifica ${topic} básicos en contextos familiares`,
+                'understand': `Entender: Explica la relación entre ${topic} usando ejemplos propios`,
+                'apply': `Aplicar: Resuelve problemas de ${topic} en situaciones nuevas`,
+                'analyze': `Analizar: Compara diferentes enfoques de ${topic} identificando patrones`,
+                'evaluate': `Evaluar: Justifica la selección de métodos de ${topic} según criterios establecidos`,
+                'create': `Crear: Diseña un proyecto original que integre ${topic} de manera innovadora`
+            };
+            
+            let html = '<h4>🎯 Objetivos Generados:</h4><div style="display: grid; gap: 10px; margin-top: 15px;">';
+            Object.entries(objectives).forEach(([level, obj]) => {
+                html += `<div style="background: white; padding: 15px; border-radius: 10px; border-left: 4px solid var(--coral);">
+                    <strong style="text-transform: capitalize;">${level}:</strong> ${obj}
+                </div>`;
+            });
+            html += '</div>';
+            
+            document.getElementById('objectivesOutput').innerHTML = html;
+            
+            // Retroalimentación
+            showFeedback(`
+                <p><strong>✅ Excelente selección de tema:</strong> "${topic}" es ideal para evaluación formativa.</p>
+                <p><strong>💡 Sugerencia IA:</strong> Para ${grade}, considera enfocarte en los niveles "Aplicar" y "Analizar" como metas principales.</p>
+                <p><strong>📝 Próximo paso:</strong> Selecciona 2-3 objetivos para crear tu primera rúbrica en la Semana 5.</p>
+            `, 'good');
+        }
+
+        function analyzeCriteria() {
+            const criteria = document.getElementById('criteriaInput').value;
+            if (!criteria) return;
+            
+            const analysis = {
+                specific: criteria.includes('demuestra') || criteria.includes('identifica') || criteria.includes('explica'),
+                measurable: criteria.includes('con') || criteria.includes('usando') || criteria.includes('al menos'),
+                achievable: criteria.length > 20 && criteria.length < 200,
+                relevant: criteria.includes('estudiante') || criteria.includes('alumno'),
+                time: criteria.includes('minutos') || criteria.includes('sesión') || criteria.includes('clase')
+            };
+            
+            let html = '<h4>📊 Análisis SMART:</h4><div style="display: grid; gap: 10px; margin-top: 15px;">';
+            Object.entries(analysis).forEach(([aspect, passed]) => {
+                const icon = passed ? '✅' : '⚠️';
+                const color = passed ? '#95E1D3' : '#FFB5A7';
+                html += `<div style="background: ${color}20; padding: 12px; border-radius: 8px; border-left: 4px solid ${color};">
+                    ${icon} <strong>${aspect.toUpperCase()}:</strong> ${passed ? 'Cumple' : 'Necesita mejora'}
+                </div>`;
+            });
+            html += '</div>';
+            
+            if (!analysis.specific) {
+                html += `<div style="margin-top: 15px; background: var(--coral)20; padding: 15px; border-radius: 10px;">
+                    <strong>💡 Mejora sugerida:</strong> Usa verbos observables como "identifica", "clasifica", "compara" o "construye" en lugar de términos vagos como "entiende" o "sabe".
+                </div>`;
+            }
+            
+            document.getElementById('smartAnalysis').innerHTML = html;
+        }
+
+        function buildLevels() {
+            const criterion = document.getElementById('criterionName').value;
+            if (!criterion) return;
+            
+            const levels = {
+                4: `Excede: El estudiante utiliza ${criterion} de manera avanzada, haciendo conexiones innovadoras y transferiendo el conocimiento a contextos nuevos.`,
+                3: `Cumple: El estudiante demuestra dominio consistente de ${criterion} en situaciones familiares.`,
+                2: `Progresa: El estudiante muestra comprensión parcial de ${criterion} con apoyo ocasional.`,
+                1: `Inicia: El estudiante reconoce elementos básicos de ${criterion} pero requiere guía sustancial.`
+            };
+            
+            let html = `<h4>🏗️ Escala de Desempeño: ${criterion}</h4>
+            <table class="rubric-table" style="margin-top: 15px;">
+                <tr>
+                    <th>Nivel</th>
+                    <th>Descriptor</th>
+                </tr>`;
+            
+            Object.entries(levels).forEach(([level, desc]) => {
+                const levelClass = `level-${level}`;
+                const levelName = level == 4 ? 'Excede' : level == 3 ? 'Cumple' : level == 2 ? 'Progresa' : 'Inicia';
+                html += `<tr class="${levelClass}">
+                    <td><strong>${level} - ${levelName}</strong></td>
+                    <td>${desc}</td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            document.getElementById('levelsOutput').innerHTML = html;
+        }
+
+        function generateFeedback() {
+            const work = document.getElementById('studentWork').value;
+            const level = document.getElementById('currentLevel').value;
+            
+            if (!work) return;
+            
+            const feedbacks = {
+                'Inicia': [
+                    "⭐ Valoro tu esfuerzo inicial en abordar el tema.",
+                    "⭐ Es positivo que hayas comenzado a organizar tus ideas.",
+                    "🌟 Próximo paso: Intenta usar ejemplos específicos de la clase para apoyar tu argumento."
+                ],
+                'Progresa': [
+                    "⭐ Buen trabajo identificando los conceptos principales.",
+                    "⭐ Tu organización muestra una secuencia lógica clara.",
+                    "🌟 Próximo paso: Desarrolla más las conexiones entre los conceptos para profundizar el análisis."
+                ],
+                'Cumple': [
+                    "⭐ Excelente dominio de los conceptos fundamentales.",
+                    "⭐ Tu aplicación de ejemplos demuestra comprensión sólida.",
+                    "🌟 Próximo paso: Considera perspectivas alternativas o casos límite para enriquecer tu análisis."
+                ],
+                'Excede': [
+                    "⭐ Destacable capacidad de síntesis y análisis crítico.",
+                    "⭐ Tus conexiones interdisciplinarias enriquecen el trabajo.",
+                    "🌟 Desafío: ¿Podrías proponer una aplicación original de estos conceptos en tu comunidad?"
+                ]
+            };
+            
+            const fb = feedbacks[level];
+            let html = `<div style="background: white; padding: 20px; border-radius: 15px; border: 2px solid var(--menta);">
+                <h4>💬 Feedback Formativo Sugerido:</h4>
+                <div style="margin: 15px 0; padding: 15px; background: #F0FDF9; border-radius: 10px;">
+                    <p>${fb[0]}</p>
+                    <p>${fb[1]}</p>
+                    <p style="color: var(--coral); font-weight: bold;">${fb[2]}</p>
+                </div>
+                <p style="font-size: 0.9em; color: #666; margin-top: 15px;">
+                    <strong>💡 Tip del Coach:</strong> Este feedback sigue el modelo "Dos Estrellas y un Deseo" - reconoce lo logrado y guía hacia el siguiente paso sin juicio de valor.
+                </p>
+            </div>`;
+            
+            document.getElementById('feedbackOutput').innerHTML = html;
+        }
+
+        function addCriterion() {
+            const list = document.getElementById('criteriaList');
+            const count = list.children.length + 1;
+            const div = document.createElement('div');
+            div.className = 'criterion-row';
+            div.style.margin = '10px 0';
+            div.innerHTML = `<input type="text" placeholder="Criterio ${count}" style="padding: 10px; width: 100%; margin: 5px 0; border-radius: 8px; border: 2px solid var(--lavanda);">`;
+            list.appendChild(div);
+        }
+
+        function previewRubric() {
+            const title = document.getElementById('rubricTitle').value || 'Rúbrica sin título';
+            const criteria = Array.from(document.querySelectorAll('.criterion-row input')).map(input => input.value).filter(v => v);
+            
+            if (criteria.length === 0) {
+                alert('Agrega al menos un criterio');
+                return;
+            }
+            
+            let html = `<h3>${title}</h3>
+            <table class="rubric-table">
+                <tr>
+                    <th>Criterio</th>
+                    <th>4 - Excede</th>
+                    <th>3 - Cumple</th>
+                    <th>2 - Progresa</th>
+                    <th>1 - Inicia</th>
+                </tr>`;
+            
+            criteria.forEach(crit => {
+                html += `<tr>
+                    <td><strong>${crit}</strong></td>
+                    <td class="level-4">Descriptor...</td>
+                    <td class="level-3">Descriptor...</td>
+                    <td class="level-2">Descriptor...</td>
+                    <td class="level-1">Descriptor...</td>
+                </tr>`;
+            });
+            
+            html += '</table><p style="margin-top: 15px; color: #666; font-size: 0.9em;">💡 Haz clic en cualquier celda para editar los descriptores específicos.</p>';
+            
+            document.getElementById('rubricPreview').innerHTML = html;
+            showFeedback('¡Rúbrica creada exitosamente! Ahora completa los descriptores específicos para cada nivel.', 'good');
+        }
+
+        function calibrate(selectedLevel) {
+            const correctLevel = 3; // Ejemplo: el trabajo de muestra es "Cumple"
+            const isCorrect = selectedLevel === correctLevel;
+            
+            const messages = {
+                1: { text: "Nivel muy bajo. Revisa los indicadores de 'Cumple' - este trabajo muestra dominio consistente.", type: 'improve' },
+                2: { text: "Cerca, pero este trabajo demuestra más que progreso parcial. Identifica elementos de dominio consistente.", type: 'improve' },
+                3: { text: "¡Exacto! Has identificado correctamente el nivel de desempeño. Este trabajo cumple con todos los criterios establecidos.", type: 'good' },
+                4: { text: "Nivel muy alto. Aunque es buen trabajo, busca elementos de innovación o transferencia que caracterizan 'Excede'.", type: 'improve' }
+            };
+            
+            const msg = messages[selectedLevel];
+            showFeedback(`<strong>${isCorrect ? '🎯 Calibración Correcta' : '⚠️ Ajuste Necesario'}:</strong> ${msg.text}`, msg.type);
+        }
+
+        function showFeedback(content, type) {
+            const panel = document.getElementById('feedbackPanel');
+            const contentDiv = document.getElementById('feedbackContent');
+            
+            panel.className = 'feedback-panel feedback-' + type;
+            contentDiv.innerHTML = content;
+            panel.style.display = 'block';
+        }
+
+        function copyPrompt(btn) {
+            const prompt = btn.previousElementSibling.textContent;
+            navigator.clipboard.writeText(prompt);
+            btn.textContent = '✅ Copiado';
+            setTimeout(() => btn.textContent = '📋 Copiar', 2000);
+        }
+
+        function testPrompt() {
+            alert('En una implementación completa, esto conectaría con una API de IA para probar el prompt en tiempo real.');
+        }
+
+        function downloadPortfolio() {
+            alert('Generando PDF de portafolio con todas tus rúbricas creadas...');
+        }
+
+        // Inicializar
+        loadWeek(1);
+    </script>
+</body>
+</html>
